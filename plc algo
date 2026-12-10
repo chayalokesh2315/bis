@@ -1,0 +1,89 @@
+
+import numpy as np
+
+# Input
+rows = int(input("Enter number of rows: "))
+cols = int(input("Enter number of columns: "))
+iterations = int(input("Enter number of iterations: "))
+recovery_time = int(input("Enter recovery time: "))
+
+initial_infected = int(input("Enter initial number of infected people: "))
+
+grid = np.full((rows, cols), "S", dtype=object)
+infection_age = np.zeros((rows, cols), dtype=int)
+
+print("Enter infected person position (row col):")
+
+for i in range(initial_infected):
+    r, c = map(int, input(f"Person {i+1}: ").split())
+    r -= 1
+    c -= 1
+
+    grid[r, c] = "I"
+    infection_age[r, c] = 1
+
+max_infected = np.sum(grid == "I")
+max_grid = grid.copy()
+
+# Disease spread simulation
+for iteration in range(1, iterations + 1):
+
+    new_grid = grid.copy()
+    new_age = infection_age.copy()
+
+    for r in range(rows):
+        for c in range(cols):
+
+            if grid[r, c] == "I":
+
+                infection_age[r, c] += 1
+
+                # Recovery condition
+                if infection_age[r, c] >= recovery_time:
+                    new_grid[r, c] = "R"
+                    new_age[r, c] = infection_age[r, c]
+                    continue
+
+                # Spread to neighbouring cells
+                for dr in [-1, 0, 1]:
+                    for dc in [-1, 0, 1]:
+
+                        nr = r + dr
+                        nc = c + dc
+
+                        if (0 <= nr < rows and
+                            0 <= nc < cols and
+                            (dr != 0 or dc != 0)):
+
+                            if grid[nr, nc] == "S":
+                                new_grid[nr, nc] = "I"
+                                new_age[nr, nc] = 1
+
+    grid = new_grid
+    infection_age = new_age
+
+    infected = np.sum(grid == "I")
+    recovered = np.sum(grid == "R")
+
+    if infected > max_infected:
+        max_infected = infected
+        max_grid = grid.copy()
+
+    print(f"\nIteration: {iteration}")
+    print("Currently infected:", infected)
+    print("Recovered:", recovered)
+    print("Fitness:", infected)
+    print(grid)
+
+# Final output
+print("\nBest Solution")
+print("Maximum Infection Count:", max_infected)
+print("Population at Maximum Infection:")
+print(max_grid)
+
+print("\nFinal Population:")
+print(grid)
+
+print("Susceptible:", np.sum(grid == "S"))
+print("Infected:", np.sum(grid == "I"))
+print("Recovered:", np.sum(grid == "R"))
