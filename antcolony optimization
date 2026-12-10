@@ -1,0 +1,172 @@
+
+import random
+import math
+
+random.seed(42)
+
+# Input subjects and students
+n = int(input("Enter the number of subjects: "))
+
+subjects = {}
+
+for i in range(n):
+    name = input("Enter subject name: ")
+    count = int(input("Enter number of students: "))
+
+    students = []
+
+    for j in range(count):
+        sid = input(f"SID {j+1}: ")
+        students.append(sid)
+
+    subjects[name] = students
+
+# Input examination halls
+h = int(input("\nEnter number of examination halls: "))
+
+halls = {}
+
+for i in range(h):
+    name = input("Enter examination hall name: ")
+    capacity = int(input("Enter capacity: "))
+    halls[name] = capacity
+
+# Input examination slots
+s = int(input("\nEnter number of slots: "))
+
+slots = []
+
+for i in range(s):
+    date = input("Enter date: ")
+    time = input("Enter time: ")
+    slots.append((date, time))
+
+# Cuckoo Search parameters
+N = 20
+MAX_ITER = 100
+PA = 0.25
+
+exam_names = list(subjects.keys())
+hall_names = list(halls.keys())
+
+# Generate random timetable
+def generate_nest():
+
+    schedule = {}
+
+    for exam in exam_names:
+
+        slot = random.randrange(len(slots))
+        hall = random.choice(hall_names)
+
+        schedule[exam] = (slot, hall)
+
+    return schedule
+
+
+# Fitness function
+def fitness(schedule):
+
+    penalty = 0
+
+    for exam in exam_names:
+
+        slot, hall = schedule[exam]
+
+        # Hall capacity constraint
+        if len(subjects[exam]) > halls[hall]:
+            penalty += 1000
+
+    # Check student clashes
+    for i in range(len(exam_names)):
+
+        for j in range(i+1, len(exam_names)):
+
+            e1 = exam_names[i]
+            e2 = exam_names[j]
+
+            s1, h1 = schedule[e1]
+            s2, h2 = schedule[e2]
+
+            if s1 == s2:
+                common = set(subjects[e1]) & set(subjects[e2])
+
+                if common:
+                    penalty += 1000 * len(common)
+
+                # Same hall cannot hold two simultaneous exams
+                if h1 == h2:
+                    penalty += 1000
+
+    return penalty
+
+
+# Initialize nests
+nests = [generate_nest() for _ in range(N)]
+
+best_nest = min(nests, key=fitness)
+best_fitness = fitness(best_nest)
+
+# Cuckoo Search
+for iteration in range(MAX_ITER):
+
+    for i in range(N):
+
+        new_nest = nests[i].copy()
+
+        # Levy-flight-inspired random change
+        exam = random.choice(exam_names)
+
+        if random.random() < 0.5:
+            new_slot = random.randrange(len(slots))
+            new_hall = random.choice(hall_names)
+        else:
+            new_slot = new_nest[exam][0]
+            new_hall = random.choice(hall_names)
+
+        new_nest[exam] = (new_slot, new_hall)
+
+        # Select a random nest
+        j = random.randrange(N)
+
+        if fitness(new_nest) < fitness(nests[j]):
+            nests[j] = new_nest
+
+    # Abandon worst nests
+    for i in range(N):
+
+        if random.random() < PA:
+            nests[i] = generate_nest()
+
+    # Update best nest
+    current_best = min(nests, key=fitness)
+
+    if fitness(current_best) < best_fitness:
+        best_nest = current_best.copy()
+        best_fitness = fitness(current_best)
+
+    if best_fitness == 0:
+        break
+
+
+# Display best timetable
+print("\nOptimized Examination Timetable")
+print("-" * 65)
+
+print(f"{'Subject':<12}{'Date':<15}{'Time':<18}"
+      f"{'Hall':<10}{'Students'}")
+
+for exam in exam_names:
+
+    slot, hall = best_nest[exam]
+    date, time = slots[slot]
+
+    print(f"{exam:<12}{date:<15}{time:<18}"
+          f"{hall:<10}{len(subjects[exam])}")
+
+print("\nBest Fitness:", best_fitness)
+
+if best_fitness == 0:
+    print("Status: Valid timetable generated")
+else:
+    print("Status: Constraint violations found")
