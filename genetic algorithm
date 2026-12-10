@@ -1,0 +1,125 @@
+
+import random
+import math
+
+# Input
+n = int(input("Enter the number of cities: "))
+
+cities = []
+
+print("Enter the coordinates of each city (x, y):")
+
+for i in range(n):
+    x, y = map(int, input().split())
+    cities.append((x, y))
+
+# Parameters
+P = 100
+GENERATIONS = 500
+MUTATION_RATE = 0.10
+
+random.seed(42)
+
+# Objective function
+def distance(a, b):
+    x1, y1 = cities[a]
+    x2, y2 = cities[b]
+    return math.sqrt((x2-x1)**2 + (y2-y1)**2)
+
+def fitness(route):
+    full_route = [0] + route + [0]
+    total = 0
+
+    for i in range(len(full_route)-1):
+        total += distance(full_route[i], full_route[i+1])
+
+    return 1 / (total + 1e-9)
+
+def route_distance(route):
+    return 1 / fitness(route)
+
+# Initialize population
+def create_population():
+    population = []
+
+    for _ in range(P):
+        route = list(range(1, n))
+        random.shuffle(route)
+        population.append(route)
+
+    return population
+
+# Parent selection
+def select_parent(population):
+    candidates = random.sample(population, 5)
+    return min(candidates, key=route_distance)
+
+# Crossover
+def crossover(p1, p2):
+    size = len(p1)
+    start, end = sorted(random.sample(range(size), 2))
+
+    child = [None] * size
+    child[start:end+1] = p1[start:end+1]
+
+    remaining = [x for x in p2 if x not in child]
+
+    j = 0
+    for i in range(size):
+        if child[i] is None:
+            child[i] = remaining[j]
+            j += 1
+
+    return child
+
+# Mutation
+def mutation(route):
+    route = route[:]
+
+    if random.random() < MUTATION_RATE:
+        i, j = random.sample(range(len(route)), 2)
+        route[i], route[j] = route[j], route[i]
+
+    return route
+
+# Genetic Algorithm
+def genetic_algorithm():
+
+    population = create_population()
+
+    best = min(population, key=route_distance)
+    best_distance = route_distance(best)
+
+    for _ in range(GENERATIONS):
+
+        population.sort(key=route_distance)
+
+        new_population = population[:2]
+
+        while len(new_population) < P:
+
+            parent1 = select_parent(population)
+            parent2 = select_parent(population)
+
+            child = crossover(parent1, parent2)
+            child = mutation(child)
+
+            new_population.append(child)
+
+        population = new_population
+
+        fittest = min(population, key=route_distance)
+
+        if route_distance(fittest) < best_distance:
+            best = fittest[:]
+            best_distance = route_distance(best)
+
+    return best, best_distance
+
+# Output
+best_route, best_distance = genetic_algorithm()
+
+print("\nBest route (with depot):")
+print([0] + best_route + [0])
+
+print("\nBest distance:", round(best_distance, 2))
