@@ -1,0 +1,83 @@
+
+import random
+import math
+
+random.seed(17)
+
+# Input parameters
+latitude = float(input("Enter location latitude: "))
+intensity = float(input("Enter sunlight intensity: "))
+area = float(input("Enter solar panel area: "))
+efficiency = float(input("Enter panel efficiency: "))
+pop_size = int(input("Enter population size: "))
+generations = int(input("Enter number of generations: "))
+
+# Target panel orientation
+target_tilt = latitude + 2.12
+
+def fitness(chromosome):
+    tilt, direction = chromosome
+
+    energy = intensity * area * (efficiency / 100)
+
+    error = (tilt - target_tilt)**2 + direction**2
+
+    return energy * math.exp(-error / 2000)
+
+# Generate random population
+population = [
+    [random.uniform(0, 45), random.uniform(-45, 45)]
+    for _ in range(pop_size)
+]
+
+# Genetic Algorithm
+for gen in range(1, generations + 1):
+
+    population.sort(key=fitness, reverse=True)
+
+    best = population[0]
+    print(f"Generation {gen}: Best Energy: {fitness(best):.2f} W")
+
+    # Elitism
+    new_population = [
+        population[0][:],
+        population[1][:]
+    ]
+
+    while len(new_population) < pop_size:
+
+        p1 = random.choice(population[:10])
+        p2 = random.choice(population[:10])
+
+        # Crossover
+        alpha = random.random()
+
+        child = [
+            alpha*p1[0] + (1-alpha)*p2[0],
+            alpha*p1[1] + (1-alpha)*p2[1]
+        ]
+
+        # Mutation
+        if random.random() < 0.2:
+            child[0] += random.gauss(0, 2)
+
+        if random.random() < 0.2:
+            child[1] += random.gauss(0, 2)
+
+        child[0] = max(0, min(45, child[0]))
+        child[1] = max(-45, min(45, child[1]))
+
+        new_population.append(child)
+
+    population = new_population
+
+# Best solution
+best = max(population, key=fitness)
+
+print("\nOptimal Tilt Angle:", round(best[0], 2), "degrees")
+print("Optimal Direction:", round(best[1], 2),
+      "degrees from south")
+print("Maximum Estimated Energy Output:",
+      round(fitness(best), 2), "W")
+
+print("\nSolar panel position is optimised.")
